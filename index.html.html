@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QCM – Tests de non-régression</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f5f7fa;color:#1a1a1a;min-height:100vh;padding:2rem 1rem}
+.container{max-width:720px;margin:auto}
+.header{text-align:center;margin-bottom:2rem}
+.header h1{font-size:22px;font-weight:700;color:#1D9E75;margin-bottom:4px}
+.header p{font-size:14px;color:#666}
+.card{background:#fff;border-radius:12px;border:1px solid #e0e0e0;padding:1.5rem;margin-bottom:1.2rem;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.identity{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.field label{display:block;font-size:13px;font-weight:600;color:#444;margin-bottom:6px}
+.field input{width:100%;padding:10px 12px;border:1px solid #ccc;border-radius:8px;font-size:14px;outline:none;transition:border .2s}
+.field input:focus{border-color:#1D9E75}
+.field input.error{border-color:#e24b4a;background:#fff5f5}
+.progress-wrap{margin-bottom:1.5rem}
+.progress-bar{height:6px;background:#e0e0e0;border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:#1D9E75;border-radius:3px;transition:width .4s}
+.progress-label{font-size:12px;color:#888;margin-top:6px;text-align:right}
+.q-num-badge{display:inline-block;background:#E1F5EE;color:#0F6E56;font-size:11px;font-weight:600;padding:3px 8px;border-radius:5px;margin-bottom:8px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.tag.auto{background:#E1F5EE;color:#0F6E56}
+.tag.ci{background:#EEEDFE;color:#3C3489}
+.tag.concept{background:#E6F1FB;color:#0C447C}
+.tag.outil{background:#FAEEDA;color:#633806}
+.tag.pratique{background:#EAF3DE;color:#27500A}
+.q-text{font-size:15px;font-weight:600;line-height:1.5;margin-bottom:1rem}
+.options{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:1px solid #ddd;border-radius:8px;cursor:pointer;font-size:14px;line-height:1.5;transition:all .15s;user-select:none}
+.opt:hover{background:#f0faf6;border-color:#1D9E75}
+.opt.selected{border-color:#1D9E75;background:#E1F5EE;color:#085041}
+.opt.correct{border-color:#1D9E75;background:#E1F5EE;color:#085041}
+.opt.wrong{border-color:#c0392b;background:#fff0ee;color:#7b1a1a}
+.opt input[type=radio]{margin-top:3px;accent-color:#1D9E75;flex-shrink:0}
+.expl{margin-top:10px;padding:10px 12px;background:#f9f9f9;border-left:3px solid #1D9E75;border-radius:0 6px 6px 0;font-size:13px;color:#555;display:none}
+.expl.show{display:block}
+.nav{display:flex;justify-content:space-between;align-items:center;margin-top:1rem;gap:10px;flex-wrap:wrap}
+.btn{padding:10px 22px;border-radius:8px;border:1px solid #ccc;background:#fff;color:#333;font-size:14px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn:hover{background:#f0f0f0}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.primary{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.btn.primary:hover{background:#0F6E56}
+.btn.danger{background:#e24b4a;color:#fff;border-color:#e24b4a}
+.submit-section{text-align:center;margin-top:1.5rem}
+.submit-section p{font-size:14px;color:#555;margin-bottom:1rem}
+.score-screen{text-align:center;padding:2rem 1rem}
+.score-big{font-size:52px;font-weight:700;color:#1D9E75;margin:1rem 0 .25rem}
+.score-sub{font-size:15px;color:#555;margin-bottom:1.5rem}
+.score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:1.5rem 0}
+.sc{background:#f5f7fa;border-radius:8px;padding:.9rem;text-align:center}
+.sc-val{font-size:20px;font-weight:700}
+.sc-lbl{font-size:11px;color:#888;margin-top:3px}
+.sending{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:#555;margin-top:1rem}
+.spinner{width:18px;height:18px;border:2px solid #ddd;border-top-color:#1D9E75;border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:1rem}
+.alert.success{background:#E1F5EE;color:#0F6E56;border:1px solid #9FE1CB}
+.alert.fail{background:#fff0ee;color:#7b1a1a;border:1px solid #f0997b}
+@media(max-width:500px){.identity{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>QCM – Tests de non-régression</h1>
+    <p>Formation professionnelle &nbsp;|&nbsp; 20 questions &nbsp;|&nbsp; Répondez à toutes les questions puis validez</p>
+  </div>
+  <div id="app"></div>
+</div>
+
+<script>
+const WEBAPP = "https://script.google.com/macros/s/AKfycbw_xFqFNnAkI1-1DeHDbBMKkHrZrx1G0rPGS05mjPWxmrPMWSrco09Qxkf4-iDyZKLTZw/exec";
+
+const questions = [
+  {q:"Qu'est-ce qu'un test de non-régression ?",opts:["Un test qui vérifie uniquement les nouvelles fonctionnalités","Un test qui s'assure que les modifications n'ont pas introduit de nouveaux défauts dans les fonctionnalités existantes","Un test de performance exécuté après chaque déploiement","Un test unitaire automatisé pour chaque composant"],ans:1,tag:"concept",expl:"Un TNR vise à garantir que les modifications apportées (correction de bugs, nouvelles features, refactoring) n'ont pas cassé ce qui fonctionnait déjà."},
+  {q:"Quelle est la principale raison d'automatiser les tests de non-régression ?",opts:["Réduire le nombre de testeurs nécessaires","Garantir une couverture à 100% du code","Permettre une exécution rapide et répétable à chaque modification du code","Remplacer les tests manuels de recette utilisateur"],ans:2,tag:"auto",expl:"L'automatisation permet de rejouer rapidement un large périmètre de tests à chaque changement, réduisant les délais et les erreurs humaines."},
+  {q:"Dans quel ordre de priorité doit-on sélectionner les cas de test pour une campagne de non-régression ?",opts:["Tests les plus anciens en premier","Fonctionnalités critiques et à fort risque métier en priorité","Tests les plus rapides à exécuter","Tests ayant le plus grand nombre de lignes de code"],ans:1,tag:"pratique",expl:"La priorisation par risque métier garantit que les fonctionnalités les plus importantes sont vérifiées en premier."},
+  {q:"Quel outil est principalement utilisé pour l'automatisation de tests de non-régression web ?",opts:["Postman","JMeter","Selenium","SonarQube"],ans:2,tag:"outil",expl:"Selenium est l'un des frameworks les plus utilisés pour automatiser les interactions avec les navigateurs web."},
+  {q:"Quelle est la différence entre un test de régression et un test de non-régression ?",opts:["Il n'y a aucune différence, ce sont des synonymes","Un test de régression cherche des défauts existants, un TNR vérifie l'absence de nouveaux défauts","Un test de régression est manuel, un TNR est automatisé","Un test de régression couvre tout le système, un TNR uniquement le module modifié"],ans:0,tag:"concept",expl:"En pratique, 'test de régression' et 'test de non-régression' sont des synonymes désignant les tests exécutés pour s'assurer que des changements n'ont pas dégradé le comportement existant."},
+  {q:"Qu'est-ce que la 'smoke suite' dans le contexte des TNR ?",opts:["Un ensemble de tests exhaustif couvrant toute l'application","Un sous-ensemble de tests rapides vérifiant les fonctionnalités critiques avant une campagne complète","Un test de charge appliqué en production","Un test de sécurité avant mise en ligne"],ans:1,tag:"concept",expl:"La smoke suite est un ensemble réduit de tests rapides permettant de valider que l'application est stable avant de lancer une campagne complète."},
+  {q:"Dans un pipeline CI/CD, à quel moment les tests de non-régression sont-ils généralement exécutés ?",opts:["Uniquement avant la mise en production","Après chaque commit ou merge sur la branche principale","Une fois par semaine en dehors des heures de travail","Seulement en cas de bug critique signalé"],ans:1,tag:"ci",expl:"Intégrer les TNR dans le pipeline CI/CD permet de détecter les régressions le plus tôt possible dans le cycle de développement."},
+  {q:"Quel framework moderne de test E2E est connu pour son exécution directement dans le navigateur ?",opts:["Selenium WebDriver","Cucumber","Cypress","Robot Framework"],ans:2,tag:"outil",expl:"Cypress s'exécute directement dans le navigateur, ce qui le rend plus rapide et plus fiable pour les tests end-to-end."},
+  {q:"Qu'est-ce que le 'test impact analysis' ?",opts:["Une technique pour estimer le coût des bugs","Une méthode pour identifier quels tests rejouer en fonction du code modifié","Un rapport de couverture de code","Une analyse de performance post-déploiement"],ans:1,tag:"pratique",expl:"Le test impact analysis permet de cibler uniquement les tests affectés par un changement de code, réduisant le temps d'exécution."},
+  {q:"Quel indicateur mesure la proportion du code source exécutée par les tests automatisés ?",opts:["Test pass rate","Defect density","Code coverage","Mean Time To Detect (MTTD)"],ans:2,tag:"pratique",expl:"La couverture de code indique quel pourcentage du code est couvert par les tests. Une couverture élevée réduit les zones aveugles."},
+  {q:"Quel est le principal risque d'une suite de tests de non-régression trop large et non maintenue ?",opts:["Des faux positifs fréquents qui font perdre du temps","Une couverture insuffisante des fonctionnalités critiques","Des tests trop rapides qui manquent des cas limites","L'impossibilité d'intégrer dans un pipeline CI/CD"],ans:0,tag:"pratique",expl:"Une suite non maintenue accumule des tests fragiles qui échouent de façon aléatoire, générant des faux positifs et réduisant la confiance dans les résultats."},
+  {q:"Playwright supporte nativement quel(s) type(s) de navigateurs ?",opts:["Chrome uniquement","Chrome, Firefox et Safari (WebKit)","Firefox et Edge uniquement","Tous les navigateurs via un plugin universel"],ans:1,tag:"outil",expl:"Playwright supporte nativement Chromium, Firefox et WebKit (Safari), permettant des tests cross-browser dans un seul framework."},
+  {q:"Quelle approche permet de réduire la durée d'exécution d'une campagne de TNR automatisée ?",opts:["Supprimer les assertions complexes","Exécuter les tests en parallèle sur plusieurs machines ou threads","Réduire le nombre de navigateurs testés à un seul","Désactiver les logs pendant l'exécution"],ans:1,tag:"auto",expl:"La parallélisation des tests est la technique la plus efficace pour réduire le temps total d'une campagne de non-régression."},
+  {q:"Qu'est-ce qu'un 'flaky test' ?",opts:["Un test qui échoue systématiquement","Un test dont le résultat est aléatoire sans changement de code","Un test non documenté","Un test qui prend plus de 10 minutes à s'exécuter"],ans:1,tag:"pratique",expl:"Un flaky test est non déterministe : il peut passer ou échouer sans raison liée au code, nuisant à la fiabilité des TNR."},
+  {q:"Dans un contexte Agile, quelle pratique encourage l'écriture des tests avant le code ?",opts:["BDD (Behavior Driven Development)","TDD (Test-Driven Development)","Exploratory Testing","Regression Testing"],ans:1,tag:"concept",expl:"Le TDD impose d'écrire le test avant le code de production, améliorant la couverture et facilitant la non-régression dès la conception."},
+  {q:"Quel outil est principalement utilisé pour tester des APIs REST dans le cadre d'une campagne de non-régression ?",opts:["Selenium","Postman / Newman","Jira","Figma"],ans:1,tag:"outil",expl:"Postman (et son runner CLI Newman) est largement utilisé pour automatiser les tests d'APIs REST et peut s'intégrer dans un pipeline CI/CD."},
+  {q:"Quelle métrique indique le temps moyen entre la détection d'un bug et sa résolution ?",opts:["MTTR (Mean Time To Repair)","MTTF (Mean Time To Failure)","Defect escape rate","Test pass rate"],ans:0,tag:"pratique",expl:"Le MTTR mesure l'efficacité de l'équipe à corriger les défauts, c'est une métrique clé du processus de non-régression."},
+  {q:"Quel terme désigne la stratégie consistant à ne rejouer que les tests liés aux composants modifiés ?",opts:["Full regression","Partial regression","Smoke testing","Exploratory testing"],ans:1,tag:"pratique",expl:"La partial regression consiste à sélectionner uniquement les tests impactés par les changements, contrairement à la full regression."},
+  {q:"Qu'est-ce que le BDD apporte spécifiquement aux tests de non-régression ?",opts:["Il remplace complètement les tests unitaires","Il permet d'écrire des scénarios de test en langage naturel compréhensible par les métiers","Il génère automatiquement du code de production","Il supprime le besoin de revues de code"],ans:1,tag:"concept",expl:"Le BDD avec des outils comme Cucumber permet d'écrire des tests en Gherkin (Given/When/Then), facilitant la collaboration entre équipes métier et technique."},
+  {q:"Quel est le rôle des environnements de staging dans une stratégie de non-régression ?",opts:["Remplacer les environnements de développement","Fournir un environnement proche de la production pour exécuter les TNR avant déploiement","Héberger les rapports de test","Servir de backup en cas de panne de production"],ans:1,tag:"ci",expl:"L'environnement de staging est un miroir de la production. Exécuter les TNR sur cet environnement permet de détecter les régressions dans des conditions réalistes."}
+];
+
+const tagLabels={concept:"Concept",auto:"Automatisation",ci:"CI/CD",outil:"Outil",pratique:"Bonne pratique"};
+let answers=new Array(questions.length).fill(-1);
+let submitted=new Array(questions.length).fill(false);
+let current=0;
+let nom="",prenom="",identityLocked=false,quizDone=false;
+
+function getMention(p){
+  if(p>=90) return "Excellent – Maîtrise confirmée";
+  if(p>=75) return "Bien – Bonnes bases solides";
+  if(p>=60) return "Assez bien – Quelques points à revoir";
+  return "À retravailler – Relire les notions clés";
+}
+
+function render(){
+  const app=document.getElementById('app');
+  if(quizDone){renderScore(app);return;}
+
+  const allAnswered=answers.every(a=>a!==-1);
+  const allSubmitted=submitted.every(Boolean);
+
+  let html=``;
+
+  // Identity block
+  html+=`<div class="card">
+    <div class="identity">
+      <div class="field">
+        <label>Nom *</label>
+        <input type="text" id="nom" value="${nom}" placeholder="Votre nom" ${identityLocked?'disabled':''} oninput="nom=this.value">
+      </div>
+      <div class="field">
+        <label>Prénom *</label>
+        <input type="text" id="prenom" value="${prenom}" placeholder="Votre prénom" ${identityLocked?'disabled':''} oninput="prenom=this.value">
+      </div>
+    </div>
+    ${!identityLocked?`<div style="margin-top:1rem;text-align:right"><button class="btn primary" onclick="lockIdentity()">Commencer le QCM →</button></div>`:''}
+  </div>`;
+
+  if(!identityLocked){app.innerHTML=html;return;}
+
+  // Progress
+  const done=submitted.filter(Boolean).length;
+  html+=`<div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" style="width:${(done/questions.length)*100}%"></div></div>
+    <div class="progress-label">${done} / ${questions.length} questions validées</div>
+  </div>`;
+
+  // Question
+  const q=questions[current];
+  const sel=answers[current];
+  const sub=submitted[current];
+  html+=`<div class="card">
+    <div><span class="q-num-badge">Q${current+1} / ${questions.length}</span><span class="tag ${q.tag}">${tagLabels[q.tag]}</span></div>
+    <div class="q-text" style="margin-top:8px">${q.q}</div>
+    <div class="options">
+      ${q.opts.map((o,i)=>{
+        let cls='opt';
+        if(sub){cls+=(i===q.ans?' correct':(i===sel&&sel!==q.ans?' wrong':''));}
+        else if(i===sel) cls+=' selected';
+        return `<label class="${cls}" style="cursor:${sub?'default':'pointer'}" onclick="${sub?'':'selectOpt('+i+')'}">
+          <input type="radio" name="q${current}" ${i===sel?'checked':''} ${sub?'disabled':''} style="pointer-events:none"> ${o}
+        </label>`;
+      }).join('')}
+    </div>
+    <div class="expl ${sub?'show':''}">${q.expl}</div>
+    <div class="nav">
+      <button class="btn" onclick="goTo(${current-1})" ${current===0?'disabled':''}>← Précédent</button>
+      <div style="display:flex;gap:8px">
+        ${!sub?`<button class="btn primary" onclick="valider()" ${sel===-1?'disabled':''}>Valider</button>`:''}
+        ${sub&&current<questions.length-1?`<button class="btn primary" onclick="goTo(${current+1})">Suivant →</button>`:''}
+      </div>
+    </div>
+  </div>`;
+
+  // Submit section
+  if(allSubmitted){
+    html+=`<div class="card submit-section">
+      <p>Toutes les questions ont été répondues. Cliquez sur <strong>Soumettre</strong> pour envoyer vos résultats.</p>
+      <button class="btn primary" onclick="submitResults()" style="font-size:15px;padding:12px 32px">Soumettre mes résultats</button>
+      <div id="send-status"></div>
+    </div>`;
+  } else {
+    const remaining=answers.filter(a=>a===-1).length;
+    html+=`<div style="text-align:center;font-size:13px;color:#888;margin-top:.5rem">${remaining} question(s) sans réponse</div>`;
+  }
+
+  app.innerHTML=html;
+}
+
+function lockIdentity(){
+  nom=document.getElementById('nom').value.trim();
+  prenom=document.getElementById('prenom').value.trim();
+  if(!nom||!prenom){
+    document.getElementById('nom').classList.toggle('error',!nom);
+    document.getElementById('prenom').classList.toggle('error',!prenom);
+    return;
+  }
+  identityLocked=true;
+  render();
+}
+
+function selectOpt(i){
+  if(submitted[current]) return;
+  answers[current]=i;
+  render();
+}
+
+function valider(){
+  if(answers[current]===-1) return;
+  submitted[current]=true;
+  render();
+}
+
+function goTo(i){
+  if(i<0||i>=questions.length) return;
+  current=i;
+  render();
+}
+
+function submitResults(){
+  const correct=questions.filter((q,i)=>answers[i]===q.ans).length;
+  const pct=Math.round((correct/questions.length)*100);
+  const byTag={};
+  questions.forEach((q,i)=>{
+    if(!byTag[q.tag]) byTag[q.tag]={ok:0,tot:0};
+    byTag[q.tag].tot++;
+    if(answers[i]===q.ans) byTag[q.tag].ok++;
+  });
+  const tagStr={};
+  Object.entries(byTag).forEach(([t,v])=>tagStr[t]=`${v.ok}/${v.tot}`);
+
+  const payload={
+    nom,prenom,
+    score:correct,
+    total:questions.length,
+    pct,
+    mention:getMention(pct),
+    tags:tagStr
+  };
+
+  const statusEl=document.getElementById('send-status');
+  statusEl.innerHTML=`<div class="sending"><div class="spinner"></div> Envoi en cours...</div>`;
+
+  // Envoi via iframe pour éviter les blocages CORS
+  const form=document.createElement('form');
+  form.method='POST';
+  form.action=WEBAPP;
+  form.target='hidden_iframe';
+  form.style.display='none';
+  const input=document.createElement('input');
+  input.type='hidden';
+  input.name='data';
+  input.value=JSON.stringify(payload);
+  form.appendChild(input);
+  document.body.appendChild(form);
+
+  const iframe=document.createElement('iframe');
+  iframe.name='hidden_iframe';
+  iframe.style.display='none';
+  document.body.appendChild(iframe);
+
+  iframe.onload=()=>{
+    quizDone=true;
+    render();
+    document.body.removeChild(form);
+  };
+
+  form.submit();
+  // Fallback si onload ne se déclenche pas (certains navigateurs)
+  setTimeout(()=>{if(!quizDone){quizDone=true;render();}},4000);
+}
+
+function renderScore(app){
+  const correct=questions.filter((q,i)=>answers[i]===q.ans).length;
+  const pct=Math.round((correct/questions.length)*100);
+  const byTag={};
+  questions.forEach((q,i)=>{
+    if(!byTag[q.tag]) byTag[q.tag]={ok:0,tot:0};
+    byTag[q.tag].tot++;
+    if(answers[i]===q.ans) byTag[q.tag].ok++;
+  });
+  const mention=getMention(pct);
+  let color=pct>=75?'#1D9E75':pct>=60?'#BA7517':'#e24b4a';
+
+  app.innerHTML=`<div class="card score-screen">
+    <div style="font-size:40px;margin-bottom:.5rem">🎉</div>
+    <h2 style="font-size:20px;font-weight:700;color:#1D9E75">Questionnaire soumis !</h2>
+    <p style="font-size:14px;color:#666;margin:.5rem 0 1rem">Merci <strong>${prenom} ${nom}</strong>, vos résultats ont été enregistrés.</p>
+    <div class="score-big" style="color:${color}">${correct}/${questions.length}</div>
+    <div class="score-sub">${pct}% de réussite &nbsp;—&nbsp; <strong>${mention}</strong></div>
+    <div class="score-grid">
+      ${Object.entries(byTag).map(([t,v])=>`
+        <div class="sc">
+          <div class="sc-val" style="color:${v.ok===v.tot?'#1D9E75':v.ok/v.tot>=.5?'#BA7517':'#e24b4a'}">${v.ok}/${v.tot}</div>
+          <div class="sc-lbl">${tagLabels[t]}</div>
+        </div>`).join('')}
+    </div>
+    <div class="alert success">Vos résultats ont bien été transmis au formateur.</div>
+  </div>`;
+}
+
+render();
+</script>
+</body>
+</html>
